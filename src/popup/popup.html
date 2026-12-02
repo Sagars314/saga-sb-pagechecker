@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Saga PageChecker</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Saga PageChecker</h1>
+    <span id="state" class="chip">Idle</span>
+  </header>
+
+  <section id="idle" hidden>
+    <p class="muted">No run in progress. Load a CSV of store domains to begin.</p>
+    <button class="primary" id="new">Start a new run</button>
+  </section>
+
+  <section id="active" hidden>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Run progress"><i id="fill"></i></div>
+    <p class="num" id="progress"></p>
+    <p id="current" class="muted"></p>
+    <p id="reason" class="notice" hidden></p>
+    <dl class="counts">
+      <div><dt>Stack-worthy</dt><dd id="c-yes" class="num">0</dd></div>
+      <div><dt>Not stack-worthy</dt><dd id="c-no" class="num">0</dd></div>
+      <div><dt>Blocked or failed</dt><dd id="c-bad" class="num">0</dd></div>
+    </dl>
+    <div class="row">
+      <button id="pause">Pause</button>
+      <button id="resume" class="primary" hidden>Resume</button>
+      <button id="skip">Skip store</button>
+      <button id="stop" class="danger">Stop</button>
+    </div>
+  </section>
+
+  <footer class="row">
+    <a href="#" id="dash">Open dashboard</a>
+    <a href="#" id="opts">Settings</a>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

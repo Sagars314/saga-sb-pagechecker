@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Saga PageChecker — Dashboard</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <aside>
+    <h1>PageChecker</h1>
+    <button class="primary" id="btn-new">New run</button>
+    <nav id="runs" aria-label="Past runs"></nav>
+    <a href="#" id="opts" class="muted">Settings</a>
+  </aside>
+
+  <main>
+    <section id="new" hidden>
+      <h2>New run</h2>
+      <p class="muted">Upload a CSV with a <code>domain</code> column, or paste one domain per line. Domains can include https://, www. or a trailing slash.</p>
+      <div class="row">
+        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" aria-label="CSV file">
+      </div>
+      <textarea id="paste" rows="6" placeholder="evassupplements.com&#10;mysupplementstore.com.au" aria-label="Domains, one per line"></textarea>
+      <p id="preview" class="muted"></p>
+      <ul id="domain-list" class="domain-list"></ul>
+      <div class="row">
+        <button class="primary" id="start" disabled>Start run</button>
+        <span id="start-error" class="chip bad" hidden></span>
+      </div>
+    </section>
+
+    <section id="run" hidden>
+      <header class="run-head">
+        <div>
+          <h2 id="run-title"></h2>
+          <p id="run-sub" class="muted"></p>
+        </div>
+        <div class="row">
+          <button id="export">Save results</button>
+          <button id="delete" class="danger">Delete run</button>
+        </div>
+      </header>
+
+      <p id="save-status" class="muted" role="status"></p>
+
+      <div class="summary" id="summary"></div>
+
+      <div class="row filters" role="group" aria-label="Filter results" id="filters"></div>
+
+      <table>
+        <thead>
+          <tr><th>Result</th><th>Store</th><th>Offer</th><th>Example</th><th>App</th><th>Status</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="empty" class="muted" hidden>No stores match this filter.</p>
+    </section>
+
+    <section id="blank" hidden>
+      <h2>No runs yet</h2>
+      <p class="muted">Start a run to see which stores show a multi-product offer on their product pages.</p>
+    </section>
+  </main>
+
+  <dialog id="lightbox"><img id="lightbox-img" alt="Widget screenshot"><div class="row"><a id="lightbox-save" class="btn" download="screenshot.png">Save image</a><form method="dialog"><button>Close</button></form></div></dialog>
+  <script type="module" src="report.js"></script>
+</body>
+</html>

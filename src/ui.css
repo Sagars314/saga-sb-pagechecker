@@ -1,0 +1,47 @@
+/* Shared look for popup, report and options. Slate on cool paper; green = offer found,
+   amber = needs you (blocked / paused), brick = couldn't check. System fonts only. */
+:root {
+  color-scheme: light dark;
+  --ink: #1d2a33; --muted: #5b6a75; --paper: #f5f7f6; --panel: #ffffff; --line: #d8dfdc;
+  --found: #17724b; --found-bg: #e3f3ea; --warn: #9a6200; --warn-bg: #fbefd5; --bad: #a93a2f; --bad-bg: #f8e4e1;
+  --accent: #1d4f6e; --accent-ink: #ffffff; --focus: #2b7fb8;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e5ebe8; --muted: #9aa8a2; --paper: #12181b; --panel: #1a2226; --line: #2c373c;
+    --found: #5ec796; --found-bg: #17302a; --warn: #e8b64f; --warn-bg: #342a14; --bad: #ee8a7e; --bad-bg: #38201d;
+    --accent: #7db8de; --accent-ink: #0d1a22; --focus: #7db8de;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 var(--font); color: var(--ink); background: var(--paper); }
+h1, h2, h3 { margin: 0; line-height: 1.25; font-weight: 600; }
+h1 { font-size: 20px; } h2 { font-size: 16px; } h3 { font-size: 14px; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+button, .btn {
+  font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block;
+}
+button:hover:not(:disabled), .btn:hover { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.danger { color: var(--bad); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+
+.chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: var(--line); color: var(--ink); white-space: nowrap; }
+.chip.found { background: var(--found-bg); color: var(--found); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+
+input[type="number"], input[type="text"], textarea {
+  font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
