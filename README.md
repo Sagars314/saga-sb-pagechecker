@@ -64,14 +64,15 @@ https://www.mysupplementstore.com.au/
 | Output | Where |
 |---|---|
 | Dashboard: summary, filters (All / Stack-worthy / Not stack-worthy / Blocked or failed), one row per store, expandable evidence with screenshots and curated bundles | The extension's dashboard |
-| Results CSV `pagecheck_results_<YYYY-MM-DD_HHMM>.csv` (15 columns, below) | `output/` (with the helper), or a Save dialog without it |
+| Results CSV `pagecheck_results_<YYYY-MM-DD_HHMM>.csv` (18 columns, below) | `output/` (with the helper), or a Save dialog without it |
 | Widget screenshots `<YYYY-MM-DD_HHMM>_<domain>_<n>.png` | Kept inside the extension (dashboard thumbnails); copied to `output/screenshots/` with the helper |
 
-**CSV columns:** `domain`, `checked_at`, `status`, `offer_found`, `stack_worthy`, `stack_signals`, `offer_types`, `confidence`, `widget_title`, `different_products`, `example`, `app_detected`, `pages_checked`, `screenshots`, `notes`.
+**CSV columns:** `domain`, `checked_at`, `status`, `offer_found`, `stack_worthy`, `stack_signals`, `offer_types`, `confidence`, `widget_title`, `different_products`, `example`, `app_detected`, `competitor_apps`, `competitor_proof`, `other_apps_seen`, `pages_checked`, `screenshots`, `notes`.
 
 - `status`: `done`, `blocked`, `captcha`, `age_gate`, `store_closed`, `not_shopify`, `no_product_pages`, `error`.
 - `confidence`: `confirmed` (widget or related products seen with different products), `likely` (offer text or app seen but products unreadable), `none`.
-- `app_detected` names the app behind a real offer only. For stores with no offer, apps seen on the page appear in `notes` ("app seen, no offer shown: …"), because an installed app proves nothing.
+- `app_detected` names the app behind a real offer only. Apps seen on a page are listed in the `competitor_apps` / `other_apps_seen` columns, because an installed app proves nothing.
+- `competitor_apps`, `competitor_proof`, `other_apps_seen`: see "Competitor apps" below.
 - `notes` explains oddities: "only quantity breaks seen", "ymal shows alternatives", "curated bundle seen: …", and which product pages were checked under relaxed rules.
 
 In the dashboard, **Save results** writes the CSV and all screenshots of the selected run (old runs included) into `output/` when the helper is installed. Without the helper it opens a normal Save dialog for the CSV. Open a store row and click a screenshot to enlarge it; **Save image** saves that one picture.
@@ -128,6 +129,20 @@ For each store the extension reads its product list (`/products.json`), or, if t
 
 ---
 
+## Competitor apps
+
+Any app that lets a merchant sell products together or discount by quantity competes with Saga StackBuilder: FBT, bundle builders, BOGO, volume/quantity tiers, and upsell or recommendation engines (Rebuy, Simple Bundles, Kaching, …). For every store the extension records which of them it runs, from the homepage and every product page it visits:
+
+| Column | Meaning |
+|---|---|
+| `competitor_apps` | App names, `\|`-separated |
+| `competitor_proof` | `App:proof` pairs. **`widget`** = the app's widget is visible on a page; **`installed`** = its script or markup is on the page but nothing visible on the pages checked; **`name_match`** = an app the config doesn't know, whose Shopify theme-extension folder name sounds like a bundle/upsell/volume-discount app |
+| `other_apps_seen` | Other theme-extension apps found (reviews, email and loyalty apps are filtered out), so you can spot new competitors and add them to the config |
+
+The clues are the ones you'd look for by hand: widget class names (`rebuy-widget-content`), script addresses (`cdn.shopify.com/extensions/<id>/simple-bundle-2-148/…`) and app domains. Known apps and their clues live in `RULES.apps` (`category`: `fbt`, `bundle`, `volume`, `bogo`, `upsell`); the name heuristics and the ignore list live in `RULES.competitors`, both in `src/config/detection-rules.js`. The starting list is **unverified**, so check it against real pages. Apps that only act in the cart drawer or at checkout can't be seen, because the extension never adds to cart. In the dashboard, competitor apps show as chips on each row (amber = widget visible), with details in the expanded row.
+
+---
+
 ## Settings
 
 Popup → **Settings**. A run keeps the settings it started with.
@@ -176,7 +191,7 @@ All data stays on your machine. There is no backend and no analytics. The only n
 
 ```bash
 npm install     # only for tests (jsdom)
-npm test        # 24 tests: logic, detector on HTML fixtures, output helper
+npm test        # 28 tests: logic, detector on HTML fixtures, competitor apps, output helper
 ```
 
 After editing code, press the reload icon on the extension's card in `chrome://extensions`.

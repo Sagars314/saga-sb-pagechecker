@@ -52,7 +52,8 @@ const q = (v) => {
 
 export const RESULT_COLUMNS = [
   'domain', 'checked_at', 'status', 'offer_found', 'stack_worthy', 'stack_signals', 'offer_types', 'confidence', 'widget_title',
-  'different_products', 'example', 'app_detected', 'pages_checked', 'screenshots', 'notes'
+  'different_products', 'example', 'app_detected', 'competitor_apps', 'competitor_proof', 'other_apps_seen',
+  'pages_checked', 'screenshots', 'notes'
 ];
 
 /** One result object (see store-checker.js) → CSV row following SPEC §8.2 exactly. */
@@ -70,6 +71,9 @@ export function resultToRow(r) {
     different_products: r.differentProducts || 'no',
     example: r.example || '',
     app_detected: r.appDetected || '',
+    competitor_apps: (r.competitors || []).map((c) => c.name).join('|'),
+    competitor_proof: (r.competitors || []).map((c) => `${c.name}:${c.proof}`).join('|'),
+    other_apps_seen: (r.otherApps || []).join('|'),
     pages_checked: (r.pagesChecked || []).join('|'),
     screenshots: (r.screenshots || []).join('|'),
     notes: (r.notes || []).join('; ')

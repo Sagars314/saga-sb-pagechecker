@@ -39,8 +39,9 @@ test('summarise: quantity-only never counts; strong confirmed → YES', () => {
   r.evidence.push({ url: 'u', anchorTitle: 'Whey', appsOnPage: ['Kaching Bundles'],
     offers: [{ type: 'quantity_only', strength: 'none', classification: 'quantity_only', confidence: 'confirmed', title: 'Bundle & save', products: [], app: 'Kaching Bundles', note: '' }] });
   summarise(r);
-  assert.equal(r.offerFound, 'NO'); assert.equal(r.confidence, 'none');
+  assert.equal(r.offerFound, 'NO'); assert.equal(r.confidence, 'none'); assert.equal(r.appDetected, '');
   assert.match(r.notes.join(), /quantity/);
+  assert.doesNotMatch(r.notes.join(), /app seen/);
 
   const r2 = newResult('b.com');
   r2.evidence.push({ url: 'u', anchorTitle: 'Whey', appsOnPage: [], offers: [
@@ -52,9 +53,10 @@ test('summarise: quantity-only never counts; strong confirmed → YES', () => {
 });
 
 test('results CSV has exactly the SPEC §8.2 columns', () => {
-  assert.deepEqual(RESULT_COLUMNS, ['domain', 'checked_at', 'status', 'offer_found', 'offer_types', 'confidence', 'widget_title',
-    'different_products', 'example', 'app_detected', 'pages_checked', 'screenshots', 'notes']);
+  assert.deepEqual(RESULT_COLUMNS, ['domain', 'checked_at', 'status', 'offer_found', 'stack_worthy', 'stack_signals', 'offer_types', 'confidence', 'widget_title',
+    'different_products', 'example', 'app_detected', 'competitor_apps', 'competitor_proof', 'other_apps_seen',
+    'pages_checked', 'screenshots', 'notes']);
   const csv = buildResultsCsv([newResult('a.com')]);
   assert.equal(csv.split('\r\n')[0], RESULT_COLUMNS.join(','));
-  assert.match(csv.split('\r\n')[1], /^a\.com,\d{4}-\d{2}-\d{2} \d{2}:\d{2},done,NO,,none,,no,/);
+  assert.match(csv.split('\r\n')[1], /^a\.com,\d{4}-\d{2}-\d{2} \d{2}:\d{2},done,NO,NO,,,none,,no,/);
 });

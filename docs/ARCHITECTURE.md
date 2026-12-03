@@ -57,6 +57,7 @@ saga-sb-pagechecker/
 │  │   ├─ csv.js                 parse input CSV · build results CSV
 │  │   ├─ products.js            which product pages to visit · curated bundles in the catalog
 │  │   ├─ result.js              result model + roll-up of evidence → summary and stack-worthy fields
+│  │   ├─ competitors.js         merge per-page app scans into a store's competitor list
 │  │   ├─ screenshots.js         crop to widget · keep in IndexedDB · copy via the helper
 │  │   ├─ hostfs.js              client for the output helper (never throws)
 │  │   ├─ storage.js             settings, runs (storage.local), screenshots (IndexedDB)
@@ -159,6 +160,7 @@ visit(homepage) ── probe ──▶ block?        → BlockSignal
                              age gate?     → status age_gate
                              not Shopify?  → status not_shopify   (DOM hints OR window.Shopify in MAIN world)
 scanBundleLinks()   "Bundle & Save"-style links anywhere on the homepage, menu included
+scanApps()          competitor apps on the homepage (and again on every product page below)
 find products       (section 5)
 res.bundles = catalog bundle/stack/kit products + those links          ← the curated_bundle signal
 no picks at all?    → status no_product_pages (+ note), still scored via summarise()
@@ -184,6 +186,7 @@ result = {
   stackWorthy: 'YES'|'NO',             // any stack signal
   stackSignals: ['widget','curated_bundle','related_products'],
   bundles: [{ source: 'catalog'|'link', title, url }],
+  appScans: [...], competitors: [{ name, category, proof, pages }], otherApps: [slug],   // proof: widget | installed | name_match
   offerTypes: [...], confidence,       // confirmed | likely | none
   widgetTitle, differentProducts, example, appDetected,
   pagesChecked: [url], screenshots: [file], notes: [text],
@@ -199,10 +202,10 @@ offer = { type, strength, classification, confidence, title, app, products:[{han
 | `offerFound` | YES if any offer is strong **and** confirmed |
 | `stackSignals` | `widget` if the above; `curated_bundle` if `bundles` is non-empty; `related_products` if a complementary related-products offer is confirmed |
 | `stackWorthy` | YES if there is at least one signal |
-| `appDetected` | the app behind the best offer only. Apps merely present go to `notes` ("app seen, no offer shown: …") |
+| `appDetected` | the app behind the best offer only. Apps seen on a page are listed in `competitor_apps` / `other_apps_seen` |
 | `notes` | quantity-only, alternatives, likely, curated bundle seen, relaxed page selection, … |
 
-`resultToRow()` in `lib/csv.js` maps this 1:1 to the 15 CSV columns.
+`resultToRow()` in `lib/csv.js` maps this 1:1 to the 18 CSV columns. `competitors` and `otherApps` come from `mergeAppScans()` (`lib/competitors.js`), which keeps the strongest proof per app across the pages scanned and counts on how many pages each was seen. A failed app scan only adds a note; it never fails the store.
 
 ---
 
@@ -233,6 +236,7 @@ The injected script exposes `window.__sagaPC`:
 |---|---|
 | `probe(rules)` | Classify the loaded page: block/captcha, password page, age gate, Shopify DOM hints, HTTP status |
 | `getCatalog()` / `collectLinks()` / `productInfo(handle)` | Same-origin fetches used to find products and learn their type/tags/titles/prices |
+| `scanApps(rules)` | Competitor apps on the page: known apps by visible widget (`widget`) or script/markup (`installed`), plus theme-app-extension folders (`cdn.shopify.com/extensions/<uuid>/<folder>/`) classified by name hints and an ignore list |
 | `scanBundleLinks(rules)` | Links whose text or `/collections/…` URL looks like a bundle/stack/kit/build-your-own, anywhere on the page (menus included) |
 | `prepare({rules, timeoutMs})` | Dismiss pop-ups (only via clear close/decline controls, never submit), scroll slowly, wait until DOM mutations stop |
 | `detect({rules, anchor, catalog})` | The two-layer detector (below) |
@@ -344,6 +348,7 @@ Deleting a run removes its storage key, index entry and IndexedDB screenshots; f
 | Add or fix an app fingerprint | Add/edit an entry in `RULES.apps` (`selectors`, `hints`, `defaultType`; `quantityLeaning: true` for quantity-tier apps) |
 | Ignore another page region | Add a selector to `excludeContainers` |
 | Change which product pages are visited | `productFilter` (`alwaysExclude`, `merchOrSample`, `bundleText`, `excludeTypes`) |
+| Add a competitor app | Add an entry to `RULES.apps` (`name`, `category`, `hints`, optional `selectors`); tune `RULES.competitors.nameHints` / `ignore` for unknown apps |
 | Change what counts as a curated bundle | `bundleHints` (`productText`, `linkText`, `hrefPatterns`) |
 | Change defaults | `DEFAULT_SETTINGS` (and the form in `src/options`) |
 | New offer type | Add the key to `RULES.types` (priority = key order) |
@@ -353,10 +358,11 @@ Deleting a run removes its storage key, index entry and IndexedDB screenshots; f
 
 ## 12. Tests
 
-`npm test` runs 24 tests with `node:test`:
+`npm test` runs 28 tests with `node:test`:
 
 - `tests/lib.test.js`: domain and CSV parsing, product picking and relaxation levels, bundle products, result roll-up and stack-worthy rules, CSV columns, manifest permission.
 - `tests/detect.test.js`: the real `page-tools.js` in jsdom against the fixtures in `tests/fixtures/`.
+- `tests/competitors.test.js`: merging app scans, result and CSV fields.
 - `tests/host.test.js`: the helper as a subprocess (ping, writes, refusal of path tricks and bad input) and the installer in a temporary `HOME`.
 - `tests/hostfs.test.js`: the client with a mocked `chrome.runtime`.
 
@@ -366,7 +372,8 @@ What the tests cannot cover: real browser behaviour (screenshots, native messagi
 
 ## 13. Known limits and things to watch
 
-- **App fingerprints are starting hints**, taken from earlier investigation. Confirm on real pages; fix them in the config.
+- **App fingerprints are starting hints**, taken from earlier investigation. Confirm on real pages; fix them in the config. The competitor seeds added later are unverified, and `name_match` can mislabel an app whose folder name merely sounds like a bundle app.
+- **Competitors that act only in the cart drawer or at checkout can't be seen**, because the extension never adds to cart.
 - **`curated_bundle` from the catalog also reads tags** and `scanBundleLinks` reads any link on the homepage that mentions bundle/stack/kit, so noisy tags or menu items can produce a false positive. Check the `notes` ("curated bundle seen: …") when a store looks surprising.
 - **Related-products judgement** depends on how well the store fills in product type and titles; when it can't tell, it errs toward *not* complementary and says so in the offer's `note`.
 - **Screenshots need a visible window.** If the PageChecker window is minimised or fully covered, the browser may pause rendering or refuse to capture.
@@ -387,7 +394,7 @@ Deliberate differences from [SPEC.md](../SPEC.md):
 | §2/§3 report whether a store shows a multi-product *offer* | Primary answer is `stack_worthy` (widgets, curated bundles, related products). `offer_found` keeps the strict widget meaning. |
 | §3 related products are secondary only | A confirmed complementary related-products section is a stack signal. |
 | §5.2 skip bundles/kits when picking pages; none found → `no_product_pages` | Tags ignored, bundle/merch/out-of-stock pages used as a fallback, sitemap added; `no_product_pages` only when no product URL exists. Bundles are recorded as a signal instead. |
-| §8.2 13 CSV columns | 15: `stack_worthy` and `stack_signals` added after `offer_found`. |
+| §8.2 13 CSV columns | 18: `stack_worthy` and `stack_signals` after `offer_found`; `competitor_apps`, `competitor_proof` and `other_apps_seen` after `app_detected`. |
 | §8.3 screenshots saved with `chrome.downloads` to `Downloads/pagechecker/<run-id>/` | Kept in the extension; copied to `output/screenshots/` by the helper; file names carry the run date. |
 | §10 settings | "Download CSV at the end" removed; results are copied to `output/` automatically when the helper is installed. |
 | §11 permissions | `unlimitedStorage` and `nativeMessaging` added; host access is `<all_urls>`. |

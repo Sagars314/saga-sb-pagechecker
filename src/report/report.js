@@ -115,7 +115,9 @@ function storeRows(run, s, kind) {
       r && r.offerTypes.length ? h('div', { class: 'types' }, r.offerTypes.map((t) => h('span', { class: 'chip' }, t))) : null,
       r && r.widgetTitle ? h('div', {}, r.widgetTitle) : null),
     h('td', { class: 'flow' }, r ? r.example : ''),
-    h('td', {}, r ? r.appDetected : ''),
+    h('td', {}, r && (r.competitors || []).length
+      ? h('div', { class: 'types' }, r.competitors.map((c) => h('span', { class: 'chip ' + (c.proof === 'widget' ? 'warn' : ''), title: `${c.category} · ${c.proof}` }, c.name)))
+      : (r ? r.appDetected : '')),
     h('td', { class: 'muted' }, r ? (STATUS_TEXT[r.status] || r.status) + (r.notes.length ? ' — ' + r.notes.join('; ') : '') : ''));
   const out = [tr];
   if (open) out.push(h('tr', { class: 'detail' }, h('td', { colspan: '6' }, detail(run, r))));
@@ -126,8 +128,13 @@ function detail(run, r) {
     ? h('div', { class: 'page' }, h('h3', {}, 'Curated bundles'),
         h('ul', {}, r.bundles.map((b) => h('li', {}, h('a', { href: b.url, target: '_blank', rel: 'noopener' }, b.title || b.url), ` (${b.source})`))))
     : null;
-  if (!r.evidence.length) return h('div', {}, bundles, h('p', { class: 'muted' }, 'No product pages were analysed for this store.'));
-  return h('div', {}, bundles, r.evidence.map((p) => {
+  const apps = (r.competitors || []).length || (r.otherApps || []).length
+    ? h('div', { class: 'page' }, h('h3', {}, 'Apps seen'),
+        (r.competitors || []).length ? h('ul', {}, r.competitors.map((c) => h('li', {}, `${c.name} — ${c.category}, ${c.proof === 'widget' ? 'widget visible' : c.proof === 'installed' ? 'installed, nothing visible on the pages checked' : 'matched by name'}`))) : null,
+        (r.otherApps || []).length ? h('p', { class: 'muted' }, `Other apps seen: ${r.otherApps.join(', ')}`) : null)
+    : null;
+  if (!r.evidence.length) return h('div', {}, bundles, apps, h('p', { class: 'muted' }, 'No product pages were analysed for this store.'));
+  return h('div', {}, bundles, apps, r.evidence.map((p) => {
     const shots = h('div', { class: 'shots' });
     const wrap = h('div', { class: 'page' },
       h('h3', {}, p.anchorTitle), h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.url),

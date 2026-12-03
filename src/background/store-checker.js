@@ -27,6 +27,12 @@ export async function checkStore(ctx) {
   const res = newResult(domain);
   let shotN = 0;
 
+  /** Record which competitor apps this page runs. Secondary information, so it never fails the store. */
+  const scanApps = async () => {
+    try { res.appScans.push(await call(tabId, 'scanApps', RULES)); }
+    catch (e) { res.notes.push(`app scan failed: ${e.message}`); }
+  };
+
   /** Load a page (after the pacing delay), run the safety probe, bail out on blocks. */
   const visit = async (url, { delay }) => {
     if (delay) { ctx.step('Waiting before the next page', url); await ctx.wait(randomMs(S.pageDelay)); }
@@ -45,6 +51,8 @@ export async function checkStore(ctx) {
     if (home.password) { res.status = 'store_closed'; return res; }
     if (home.ageGate) { res.status = 'age_gate'; return res; }
     if (!(home.shopifyDom || (await hasShopifyGlobal(tabId)))) { res.status = 'not_shopify'; return res; }
+
+    await scanApps();                                                  // competitor apps on the homepage
 
     // 2. find product pages on its own
     ctx.step('Finding product pages', home.url);
@@ -76,6 +84,7 @@ export async function checkStore(ctx) {
       await call(tabId, 'prepare', { rules: RULES, timeoutMs: S.widgetTimeout * 1000 });
       const after = await call(tabId, 'probe', RULES);                 // blocks can appear after load
       if (after.block) throw new BlockSignal(after.block);
+      await scanApps();                                                // competitor apps on this product page
 
       ctx.step('Detecting offers', url);
       const det = await call(tabId, 'detect', {

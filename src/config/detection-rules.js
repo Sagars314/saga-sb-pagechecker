@@ -116,46 +116,74 @@ export const RULES = {
   // An app being present never proves an offer — only what the widget shows counts.
   // (Hints are from earlier investigation: verify on real pages before relying on them.)
   apps: [
-    { name: 'Code Black Belt FBT', defaultType: 'fbt',
+    { name: 'Code Black Belt FBT', defaultType: 'fbt', category: 'fbt',
       selectors: ['[class*="cbb-frequently"]', '[class*="cbb-fbt"]', '[id*="cbb-frequently"]', '[class*="frequently-bought"]', '[id*="frequently-bought"]'],
       hints: ['shopify://apps/frequently-bought-together', 'cbb-frequently', 'cbb-fbt'] },
-    { name: 'Code Black Belt Also Bought', defaultType: 'customers_also_bought',
+    { name: 'Code Black Belt Also Bought', defaultType: 'customers_also_bought', category: 'fbt',
       selectors: ['[class*="cbb-also-bought"]', '[id*="cbb-also-bought"]'],
       hints: ['shopify://apps/also-bought', 'cbb-also-bought'] },
-    { name: 'Booster Apps FBT', defaultType: 'fbt',
+    { name: 'Booster Apps FBT', defaultType: 'fbt', category: 'fbt',
       selectors: ['[class*="ba-bought-together"]', '[id*="ba-bought-together"]'],
       hints: ['ba-bought-together', 'boosterapps'] },
-    { name: 'Selleasy', defaultType: 'bundle_widget',
+    { name: 'Selleasy', defaultType: 'bundle_widget', category: 'upsell',
       selectors: ['[class*="lb-upsell"]', '[id*="lb-upsell"]'],
       hints: ['lb-selleasy', 'logbase.io', 'lb-upsell'] },
-    { name: 'Rebuy', defaultType: 'ymal',
+    { name: 'Rebuy', defaultType: 'ymal', category: 'upsell',
       selectors: ['[class*="rebuy-widget"]', '[data-rebuy-id]'],
       hints: ['rebuyengine.com', 'rebuy-widget'] },
-    { name: 'Kaching Bundles', defaultType: 'bundle_widget', quantityLeaning: true,
+    { name: 'Kaching Bundles', defaultType: 'bundle_widget', category: 'volume', quantityLeaning: true,
       selectors: ['kaching-bundles', '[class*="kaching-bundles"]'],
       hints: ['kaching-bundles'] },
-    { name: 'BOGOS', defaultType: 'bogo',
+    { name: 'BOGOS', defaultType: 'bogo', category: 'bogo',
       selectors: ['[class*="sca_freegifts"]', '[class*="bogos"]'],
       hints: ['secomapp', 'sca_freegifts', 'bogos'] },
-    { name: 'Fast Bundle', defaultType: 'bundle_widget',
+    { name: 'Fast Bundle', defaultType: 'bundle_widget', category: 'bundle',
       selectors: ['[class*="fast-bundle"]', '[class*="fastbundle"]', '[class*="rbr-bundle"]'],
       hints: ['fast-bundle', 'fastbundle', 'rbr-bundle'] },
-    { name: 'Bundler', defaultType: 'bundle_widget',
+    { name: 'Bundler', defaultType: 'bundle_widget', category: 'bundle',
       selectors: ['#bundler-target-element', '[class*="bundler-target"]', '[class*="bndlr"]'],
       hints: ['bndlr', 'bundler-target-element', 'nice-team.net'] },
-    { name: 'Easy Bundle (Skai Lama)', defaultType: 'bundle_widget', selectors: [], hints: ['giftkartcdn', 'skai-lama'] },
-    { name: 'Simple Bundles', defaultType: 'bundle_widget',
-      selectors: ['[class*="simple-bundles"]'], hints: ['simple-bundles'] },
-    { name: 'Shopify complementary products', defaultType: 'pairs_with',
+    { name: 'Easy Bundle (Skai Lama)', defaultType: 'bundle_widget', category: 'bundle', selectors: [], hints: ['giftkartcdn', 'skai-lama'] },
+    { name: 'Simple Bundles', defaultType: 'bundle_widget', category: 'bundle',
+      selectors: ['[class*="simple-bundles"]'], hints: ['simple-bundle'] },   // 'simple-bundle' also matches the 'simple-bundle-2-148' extension folder
+    // competitor: false → a native Shopify feature, not a third-party app
+    { name: 'Shopify complementary products', defaultType: 'pairs_with', competitor: false,
       selectors: ['complementary-products', '[class*="complementary-products"]'], hints: ['complementary-products'] },
     // Named only — classified by what the widget actually shows.
-    { name: 'UFE (Helixo)', defaultType: 'bundle_widget', selectors: [], hints: ['helixo', 'ufe-bundle'] },
-    { name: 'Vitals', defaultType: 'ymal', selectors: [], hints: ['vitals.co'] },
-    { name: 'Fether', defaultType: 'bundle_widget', selectors: [], hints: ['fether'] },
-    { name: 'LimeSpot', defaultType: 'ymal', selectors: ['[class*="limespot"]'], hints: ['limespot'] },
-    { name: 'PickyStory / Amplify', defaultType: 'bundle_widget', selectors: [], hints: ['pickystory', 'amplify-bundle'] },
-    { name: 'Appstle Bundles', defaultType: 'bundle_widget', selectors: ['[class*="appstle-bundle"]'], hints: ['appstle-bundle', 'appstle_bundle'] }
+    { name: 'UFE (Helixo)', defaultType: 'bundle_widget', category: 'bundle', selectors: [], hints: ['helixo', 'ufe-bundle'] },
+    { name: 'Vitals', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['vitals.co'] },
+    { name: 'Fether', defaultType: 'bundle_widget', category: 'bundle', selectors: [], hints: ['fether'] },
+    { name: 'LimeSpot', defaultType: 'ymal', category: 'upsell', selectors: ['[class*="limespot"]'], hints: ['limespot'] },
+    { name: 'PickyStory / Amplify', defaultType: 'bundle_widget', category: 'bundle', selectors: [], hints: ['pickystory', 'amplify-bundle'] },
+    { name: 'Appstle Bundles', defaultType: 'bundle_widget', category: 'bundle', selectors: ['[class*="appstle-bundle"]'], hints: ['appstle-bundle', 'appstle_bundle'] },
+    // More upsell / bundle / volume-discount apps. UNVERIFIED seeds: confirm on real pages. Anything
+    // missing here is still caught by `competitors.nameHints` below when it uses a theme app extension.
+    { name: 'Zipify One Click Upsell', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['zipify'] },
+    { name: 'ReConvert', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['reconvert'] },
+    { name: 'AfterSell', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['aftersell'] },
+    { name: 'Candy Rack', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['candyrack'] },
+    { name: 'UpCart', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['upcart'] },
+    { name: 'Monster Cart Upsell', defaultType: 'ymal', category: 'upsell', selectors: [], hints: ['monstercart'] },
+    { name: 'Bold Bundles / Upsell', defaultType: 'bundle_widget', category: 'bundle', selectors: [], hints: ['bold-bundles', 'bold-upsell'] },
+    { name: 'Discount Ninja', defaultType: 'bundle_widget', category: 'volume', quantityLeaning: true, selectors: [], hints: ['discountninja'] }
   ],
+
+  // Competitor detection: ANY app that lets a merchant sell products together or discount by
+  // quantity (FBT, bundles, BOGO, volume tiers, upsell/recommendation engines) competes with us.
+  // Three kinds of evidence, strongest first:
+  //   widget      – the app's widget is visible on the page
+  //   installed   – the app's script/markup is on the page but nothing is visible there
+  //   name_match  – an unknown theme-app-extension whose folder name sounds like a bundle/upsell app
+  competitors: {
+    nameHints: ['bundle', 'up-?sell', 'cross-?sell', 'bought-together', 'frequently', 'bogo', 'volume', 'quantity', 'tiered', 'mix-?match', 'also-bought', 'recommend', 'bxgy', 'free-?gift', 'combo'],
+    // Theme-app-extension folders that are clearly NOT competitors (reviews, email, loyalty, chat…),
+    // so "other apps seen" stays readable.
+    ignore: ['klaviyo', 'yotpo', 'judge-?me', 'loox', 'stamped', 'okendo', 'rivo', 'smile', 'privy', 'omnisend', 'postscript',
+             'attentive', 'gorgias', 'tidio', 'recharge', 'shopify-?(forms|chat|inbox)', 'shop-?pay', 'google', 'facebook',
+             'tiktok', 'pinterest', 'snap', 'trustpilot', 'review', 'loyalty', 'reward', 'subscription', 'cookie', 'consent',
+             'push-?owl', 'push-?notif', 'sms', 'sezzle', 'afterpay', 'klarna', 'affirm', 'wishlist', 'translat', 'currency',
+             'age-?verif', 'chat', 'pixel', 'analytics', 'tag-?manager', 'instagram', 'gdpr', 'accessib']
+  },
 
   // Containers whose content never counts (nav, footer, recently viewed, cart drawer…).
   excludeContainers: [
@@ -174,7 +202,8 @@ export const RULES = {
     merchOrSample: [
       'sample', 'trial\\s+size', 'sachet',
       'shaker', 't-?shirt', '\\btee\\b', 'hoodie', 'apparel', '\\btank\\b', 'shorts', 'beanie',
-      '\\bhat\\b', '\\bcap\\b', 'gym\\s+bag', 'towel', 'merch', 'sticker', 'sweatshirt'
+      '\\bhat\\b', '\\bcap\\b', 'gym\\s+bag', 'towel', 'merch', 'sticker', 'sweatshirt',
+      'socks?', 'slippers?', 'tote', 'mug', 'tumbler', 'keychain', 'backpack', 'blanket', 'lanyard', 'joggers', 'sweatpants'
     ],
     bundleText: ['bundle', '\\bkit\\b', '\\bstack\\b', 'combo', 'variety\\s+pack', 'multi-?pack'],
     excludeTypes: ['gift card', 'gift cards', 'merch', 'apparel', 'accessories', 'accessory', 'sample', 'samples']

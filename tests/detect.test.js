@@ -65,3 +65,42 @@ test('YMAL showing different kinds of product → complementary (secondary, not 
 test('page without any widget → no offers', () => {
   assert.equal(run('none').offers.length, 0);
 });
+
+test('scanApps: visible Rebuy widget, Simple Bundles script, unknown bundle-like extension; ignores reviews and native features', () => {
+  const dom = new JSDOM(fixture('apps'), { url: 'https://store.test/products/x', runScripts: 'outside-only' });
+  dom.window.eval(code);
+  const r = JSON.parse(JSON.stringify(dom.window.__sagaPC.scanApps(RULES, { ignoreVisibility: true })));
+  const by = Object.fromEntries(r.apps.map((a) => [a.name, a]));
+  assert.equal(by['Rebuy'].proof, 'widget');
+  assert.equal(by['Rebuy'].category, 'upsell');
+  assert.equal(by['Simple Bundles'].proof, 'installed');          // script present, no visible widget
+  assert.equal(by['Simple Bundles'].category, 'bundle');
+  assert.ok(!by['Shopify complementary products'], 'native Shopify features are not competitors');
+  const ext = Object.fromEntries(r.extensions.map((e) => [e.slug, e]));
+  assert.equal(ext['acme-quantity-breaks'].competitor, true);      // unknown app, name sounds like a volume-discount app
+  assert.equal(ext['store-locator-widget'].competitor, false);     // unknown but not bundle-like → "other apps seen"
+  assert.ok(!ext['yotpo-reviews'] && !ext['simple-bundle'] && !ext['pushowl-web-push'] && !ext['sezzle-widget'], 'noise apps are ignored; known apps are not repeated');
+});
+
+test('YMAL with only merch (socks, tote, slippers) → ymal_alternatives, strength none', () => {
+  const d = run('ymal-merch', { handle: 'pre-workout-burn', title: 'Pre-Workout Burn', type: '', tags: [] });
+  assert.equal(d.offers.length, 1);
+  assert.equal(d.offers[0].type, 'ymal_alternatives');
+  assert.equal(d.offers[0].strength, 'none');
+  assert.equal(d.offers[0].note, 'only merch shown');
+});
+
+test('YMAL with merch plus a non-merch different product (creatine) → ymal secondary confirmed', () => {
+  const a = { handle: 'pre-workout-burn', title: 'Pre-Workout Burn', type: '', tags: [] };
+  const dom = new JSDOM(fixture('ymal-merch'), { url: `https://store.test/products/${a.handle}`, runScripts: 'outside-only' });
+  const link = dom.window.document.createElement('a');
+  link.setAttribute('href', '/products/creatine');
+  link.textContent = 'Creatine Monohydrate';
+  dom.window.document.querySelector('section').appendChild(link);
+  dom.window.eval(code);
+  const d = JSON.parse(JSON.stringify(dom.window.__sagaPC.detect({ rules: RULES, anchor: a, catalog, opts: { ignoreVisibility: true } })));
+  assert.equal(d.offers.length, 1);
+  assert.equal(d.offers[0].type, 'ymal');
+  assert.equal(d.offers[0].strength, 'secondary');
+  assert.equal(d.offers[0].confidence, 'confirmed');
+});

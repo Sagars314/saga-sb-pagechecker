@@ -1,10 +1,12 @@
 // Pure result model: the empty result object and the roll-up of per-page evidence into
 // the summary fields (offer_found, types, example…). No chrome.* → unit-testable in Node.
+import { mergeAppScans } from './competitors.js';
 
 export function newResult(domain) {
   return {
     domain, checkedAt: Date.now(), status: 'done', offerFound: 'NO', offerTypes: [], confidence: 'none',
     stackWorthy: 'NO', stackSignals: [], bundles: [],
+    appScans: [], competitors: [], otherApps: [],
     widgetTitle: '', differentProducts: 'no', example: '', appDetected: '',
     pagesChecked: [], screenshots: [], notes: [], evidence: []
   };
@@ -49,8 +51,10 @@ export function summarise(res) {
   res.stackWorthy = signals.length ? 'YES' : 'NO';
   const b0 = (res.bundles || [])[0];
   if (b0 && !strong.length) notes.push(`curated bundle seen: ${b0.title || b0.url} (${b0.url})`);
-  const seenApps = uniq(res.evidence.flatMap((p) => p.appsOnPage || []));
-  if (!strong.length && seenApps.length) notes.push(`app seen, no offer shown: ${seenApps.join(', ')}`);
-  
+
+  const merged = mergeAppScans(res.appScans);                 // competitor apps seen on the pages visited
+  res.competitors = merged.competitors;
+  res.otherApps = merged.otherApps;
+
   return res;
 }

@@ -181,6 +181,7 @@
     const typeDefs = Object.keys(R.types).map((k) => ({ key: k, strength: R.types[k].strength, res: compile(R.types[k].patterns) }));
     const strengthOf = (k) => R.types[k] ? R.types[k].strength : 'strong';
     const qtyRes = compile(R.quantityPatterns);
+    const merchRes = compile(R.productFilter && R.productFilter.merchOrSample);
     const excl = R.excludeContainers.join(',');
     const stop = new Set(R.titleStopwords);
     const anchorHandle = String(anchor.handle || '').toLowerCase();
@@ -309,6 +310,12 @@
     const typeFreq = new Map();
     catalog.forEach((p) => { const t = norm(p.product_type || p.type).toLowerCase(); if (t) typeFreq.set(t, (typeFreq.get(t) || 0) + 1); });
     const isGenericType = (t) => !!t && catalog.length > 0 && (typeFreq.get(t) || 0) / catalog.length > 0.5;
+    const isMerch = (p) => {
+      const cat = catBy.get(p.handle);
+      const title = (cat && cat.title) || p.title || '';
+      const type = (cat && (cat.product_type || cat.type)) || '';
+      return merchRes.some((r) => r.test(title) || r.test(type));
+    };
 
     function kindDiffers(p, allDiff) {
       const b = catBy.get(p.handle);
@@ -348,7 +355,13 @@
             note: 'related-products heading seen but products could not be read' });
           continue;
         }
-        const verdicts = diff.map((p) => kindDiffers(p, diff)).filter((v) => v !== null);
+        const nonMerch = diff.filter((p) => !isMerch(p));
+        if (!nonMerch.length) {
+          offers.push({ ...base, type: 'ymal_alternatives', strength: 'none', classification: 'ymal_alternatives',
+            confidence: 'confirmed', differentProducts: false, note: 'only merch shown' });
+          continue;
+        }
+        const verdicts = nonMerch.map((p) => kindDiffers(p, nonMerch)).filter((v) => v !== null);
         const different = verdicts.filter(Boolean).length;
         const complementary = verdicts.length > 0 && different / verdicts.length >= 0.5;
         offers.push({ ...base, type: complementary ? 'ymal' : 'ymal_alternatives',
@@ -417,7 +430,38 @@
     return out;
   }
 
-  const PC = { probe, getCatalog, collectLinks, productInfo, prepare, detect, reveal, scanBundleLinks, _last: [] };
+  // ── 7. competitor apps: which bundle / upsell / volume-discount apps does this page run? ──
+  const EXT_RE = /cdn\.shopify\.com\/extensions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/([a-z0-9._-]+)\//gi;
+  const squash = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  function scanApps(rules, opts = {}) {
+    const html = document.documentElement.innerHTML.toLowerCase();
+    const known = rules.apps.filter((a) => a.competitor !== false);
+    const apps = [];
+    for (const a of known) {
+      const sels = a.selectors || [];
+      const widget = sels.some((s) => qsa(s).some((e) => isVisible(e, opts)));
+      const installed = widget || sels.some((s) => qs(s)) || (a.hints || []).some((h) => html.includes(h.toLowerCase()));
+      if (installed) apps.push({ name: a.name, category: a.category || 'other', proof: widget ? 'widget' : 'installed' });
+    }
+
+    // Theme app extensions load from cdn.shopify.com/extensions/<uuid>/<app-folder>-<version>/…
+    const hints = known.flatMap((a) => a.hints || []).map((h) => h.toLowerCase());
+    const names = known.map((a) => squash(a.name));
+    const nameRes = compile(rules.competitors.nameHints), ignoreRes = compile(rules.competitors.ignore);
+    const folders = new Set();
+    for (const m of html.matchAll(EXT_RE)) folders.add(m[1]);
+    const extensions = [];
+    for (const folder of folders) {
+      if (hints.some((h) => folder.includes(h)) || names.some((n) => squash(folder).includes(n))) continue;   // already reported above
+      const slug = folder.replace(/(-\d+)+$/, '') || folder;                                              // drop the version suffix
+      if (ignoreRes.some((r) => r.test(slug))) continue;
+      extensions.push({ folder, slug, competitor: nameRes.some((r) => r.test(slug)) });
+    }
+    return { apps, extensions };
+  }
+
+  const PC = { probe, getCatalog, collectLinks, productInfo, prepare, detect, reveal, scanBundleLinks, scanApps, _last: [] };
 
   window.__sagaPC = PC;
 })();
